@@ -46,7 +46,20 @@ const ALLOWED_METERS = 150;
  */
 const FORM_BASE = "https://forms.gle/AZ51m1tEgpKyaoEd9"; // <-- SUBSTITUA
 
+**
+ * 4) Mapeie os campos (entry.xxxxx) do seu Formulário para receber lat, lon e distância.
+ *    Veja no passo a passo como encontrar esses IDs via "Obter link pré-preenchido".
+ *    Exemplo:
+ *      const ENTRY_LAT  = "entry.1234567890";
+ *      const ENTRY_LON  = "entry.0987654321";
+ *      const ENTRY_DIST = "entry.1122334455";
+ */
+const ENTRY_LAT  = "entry.XXXXXXXXXX"; // <-- SUBSTITUA
+const ENTRY_LON  = "entry.YYYYYYYYYY"; // <-- SUBSTITUA
+const ENTRY_DIST = "entry.ZZZZZZZZZZ"; // <-- SUBSTITUA
+
 /**
+
  * 5) (Opcional) Código do evento para auditoria.
  *    Se você tiver um campo no Form para "Evento", coloque o entry correspondente aqui.
  */
