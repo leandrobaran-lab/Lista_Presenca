@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Check-in de Presença</title>
+  <style>
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif; margin: 0; padding: 2rem; }
+    .card { max-width: 720px; margin: 0 auto; padding: 1.5rem; border: 1px solid #ddd; border-radius: 14px; }
+    h1 { font-size: 1.25rem; margin: 0 0 1rem; }
+    #status { margin: 0.5rem 0 1rem; }
+    .muted { color: #555; font-size: 0.95rem; }
+    button { padding: 0.75rem 1rem; border-radius: 10px; border: 1px solid #ccc; background: #f7f7f7; cursor: pointer; }
+    button:hover { background: #eee; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Check-in de Presença</h1>
+    <p class="muted">Toque em “Permitir” quando solicitado. Usamos sua localização apenas para confirmar que você está no local do evento.</p>
+    <p id="status">Obtendo sua localização…</p>
+    <div id="actions">
+      <button id="retry" class="hidden">Tentar novamente</button>
+    </div>
+    <p class="muted">Se estiver com dificuldades, verifique se o GPS está ligado e o navegador tem permissão de localização.</p>
+  </div>
+
+<script>
+/**
+ * ======= CONFIGURAÇÕES =======
+ * 1) Coloque aqui as coordenadas do local do evento (latitude/longitude).
+ *    Dica: use 6 casas decimais.
+ */
+const EVENT_LAT = -24.33801;   // <-- SUBSTITUA
+const EVENT_LON = -50.65730;   // <-- SUBSTITUA
+
+/**
+ * 2) Ajuste o raio permitido em metros (100–200 m é razoável para ambientes internos).
+ */
+const ALLOWED_METERS = 150;
+
+/**
+ * 3) URL do seu Google Form (versão viewform). Ex.: 
+ *    https://forms.gle/AZ51m1tEgpKyaoEd9
+ */
+const FORM_BASE = "https://forms.gle/AZ51m1tEgpKyaoEd9"; // <-- SUBSTITUA
+
+/**
+ * 5) (Opcional) Código do evento para auditoria.
+ *    Se você tiver um campo no Form para "Evento", coloque o entry correspondente aqui.
+ */
+const ENTRY_EVENT = null; // Ex.: "entry.5566778899"
+const EVENT_CODE  = "IFPR-TB-Evento-001";
+
+/* ======= FIM DAS CONFIGURAÇÕES ======= */
+
+function haversine(lat1, lon1, lat2, lon2) {
+  function toRad(x){ return x * Math.PI/180; }
+  const R = 6371000; // raio da Terra em metros
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+            Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+            Math.sin(dLon/2) * Math.sin(dLon/2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return R * c;
+}
+
+function setStatus(msg) {
+  document.getElementById('status').innerText = msg;
+}
+
+function showRetry(show=true) {
+  document.getElementById('retry').classList.toggle('hidden', !show);
+}
+
+function redirectToForm(lat, lon, dist) {
+  // Monta os parâmetros para pré-preencher o formulário
+  const params = new URLSearchParams();
+  params.set("usp", "pp_url");
+
+  if (ENTRY_LAT)  params.set(ENTRY_LAT,  lat.toFixed(6));
+  if (ENTRY_LON)  params.set(ENTRY_LON,  lon.toFixed(6));
+  if (ENTRY_DIST) params.set(ENTRY_DIST, Math.round(dist).toString());
+  if (ENTRY_EVENT && EVENT_CODE) params.set(ENTRY_EVENT, EVENT_CODE);
+
+  // Pode ainda adicionar os parâmetros na URL para auditoria (não precisam mapear em entry.*)
+  params.set("lat",  lat.toFixed(6));
+  params.set("lon",  lon.toFixed(6));
+  params.set("d",    Math.round(dist).toString());
+
+  const finalUrl = FORM_BASE + "?" + params.toString();
+  setStatus("Local verificado. Redirecionando para o formulário…");
+  window.location.href = finalUrl;
+}
+
+function start() {
+  if (!navigator.geolocation) {
+    setStatus("Geolocalização não suportada no seu navegador.");
+    showRetry(true);
+    return;
+  }
+
+  setStatus("Obtendo sua localização…");
+  navigator.geolocation.getCurrentPosition(function(pos) {
+    const lat = pos.coords.latitude;
+    const lon = pos.coords.longitude;
+    const dist = haversine(lat, lon, EVENT_LAT, EVENT_LON);
+
+    if (dist <= ALLOWED_METERS) {
+      redirectToForm(lat, lon, dist);
+    } else {
+      setStatus("Você parece estar fora do local do evento (distância aprox. " + Math.round(dist) + " m). " +
+                "Dirija-se ao ponto de check-in.");
+      showRetry(true);
+    }
+  }, function(err) {
+    setStatus("Não foi possível obter sua localização: " + err.message + 
+              ". Ative o GPS e permita o acesso à localização.");
+    showRetry(true);
+  }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+}
+
+document.getElementById('retry').addEventListener('click', () => {
+  showRetry(false);
+  start();
+});
+
+// Inicia automaticamente
+start();
+</script>
+</body>
+</html>
